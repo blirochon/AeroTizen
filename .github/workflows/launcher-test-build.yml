@@ -1,0 +1,45 @@
+name: Launcher test build
+
+on:
+  push:
+    branches: [test/tizen10-watcher]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launcher-test-build
+  cancel-in-progress: true
+
+jobs:
+  launcher:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm run test:service
+      - run: npm test
+      - name: Verify packaged background service metadata
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("dist/launcher/config.xml").getroot()
+          ns = {"tizen": "http://tizen.org/ns/widgets"}
+          assert any(m.get("key") == "http://samsung.com/tv/metadata/allow.bgservice"
+                     and m.get("value") == "true"
+                     for m in root.findall("tizen:metadata", ns))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-tizen10-test
+          path: dist/launcher/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
