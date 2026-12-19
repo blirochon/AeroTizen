@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="10.0" package="org.aerotizen.foregroundprobe" version="0.1.0">
+  <profile name="tv" />
+  <service-application appid="org.aerotizen.foregroundprobe"
+                       exec="ForegroundProbe.dll" type="dotnet"
+                       multiple="false" on-boot="false" auto-restart="false">
+    <label>Foreground Probe</label>
+    <background-category value="background-network" />
+  </service-application>
+  <privileges>
+    <privilege>http://tizen.org/privilege/internet</privilege>
+  </privileges>
+</manifest>

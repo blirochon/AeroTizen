@@ -1,0 +1,47 @@
+name: Native foreground probe
+
+on:
+  push:
+    branches: [test/native-foreground-probe]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-foreground-probe
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Install Tizen workload
+        run: |
+          curl --fail --silent --show-error --location \
+            https://raw.githubusercontent.com/Samsung/Tizen.NET/5294db5380c4e5fffdaaedcf1102d944096af926/workload/scripts/workload-install.sh \
+            -o /tmp/tizen-workload-install.sh
+          bash /tmp/tizen-workload-install.sh -d "$DOTNET_ROOT"
+      - name: Build probe
+        run: dotnet build tools/foreground-probe/ForegroundProbe.csproj -c Release
+      - name: Check host poller
+        run: python3 tools/foreground-probe/poll.py --help
+      - name: Stage diagnostic package
+        run: |
+          mkdir -p dist/foreground-probe
+          find tools/foreground-probe/bin/Release -name '*.tpk' -exec cp {} dist/foreground-probe/ \;
+          test -n "$(find dist/foreground-probe -name '*.tpk' -print -quit)"
+          cp tools/foreground-probe/{poll.py,README.md} dist/foreground-probe/
+          cp cli/src/aerotizen/sdb.py dist/foreground-probe/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-foreground-probe
+          path: dist/foreground-probe/
+          if-no-files-found: error
+          retention-days: 7
